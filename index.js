@@ -25,13 +25,37 @@ async function run() {
         console.log("MongoDB connected successfully");
 
         const db = client.db("assetVerse");
-        const allAssetCollection = db.collection("allAsset")
+        const allAssetCollection = db.collection("allAsset");
+        const usersCollection = db.collection("users");
+        const requestAssetCollection = db.collection("requestAsset");
 
         //  Add Asset Route
         app.post('/addAsset', async (req, res) => {
             try {
                 const newAdd = req.body;
                 const result = await allAssetCollection.insertOne(newAdd);
+                res.send(result);
+            } catch (err) {
+                console.error(err);
+                res.status(500).send({ error: "Failed to add asset" });
+            }
+        });
+        //  RequesrRoute
+        app.post('/requestAsset', async (req, res) => {
+            try {
+                const newAdd = req.body;
+                const result = await requestAssetCollection.insertOne(newAdd);
+                res.send(result);
+            } catch (err) {
+                console.error(err);
+                res.status(500).send({ error: "Failed to add asset" });
+            }
+        });
+        //  Requesr get Route
+        app.get('/requestAsset', async (req, res) => {
+            try {
+
+                const result = await requestAssetCollection.find().toArray();
                 res.send(result);
             } catch (err) {
                 console.error(err);
@@ -62,7 +86,7 @@ async function run() {
                 const update = {
                     $set: data
                 }
-                const result = await allCourseCollection.updateOne(query, update)
+                const result = await allAssetCollection.updateOne(query, update)
                 res.send(result)
             } catch (err) {
                 console.error(err);
@@ -76,13 +100,44 @@ async function run() {
             try {
                 const id = req.params.id;
                 const query = { _id: new ObjectId(id) };
-                const result = await allCourseCollection.deleteOne(query)
+                const result = await allAssetCollection.deleteOne(query)
                 res.send(result)
             } catch (err) {
                 console.error(err);
                 res.status(500).send({ error: "Failed to fetch assets" });
             }
 
+        })
+
+        // save or update useraccount api
+        app.post('/users', async (req, res) => {
+            const userData = req.body
+            userData.create_at = new Date().toISOString()
+            userData.last_loggedIn = new Date().toISOString()
+
+            const query = {
+                email: userData.email,
+            }
+            const alreadyExits = await usersCollection.findOne(query)
+            console.log("already exsit----", !!alreadyExits)
+            if (alreadyExits) {
+                const result = await usersCollection.updateOne(query, {
+                    $set: {
+                        last_loggedIn: new Date().toISOString(),
+                    },
+                })
+                return res.send({ message: "User updated", result });
+            }
+            console.log(userData)
+            const result = await usersCollection.insertOne(userData);
+            res.send(result);
+        })
+
+        // get a user's role
+        app.get('/user/role/:email', async (req, res) => {
+            const email = req.params.email
+            const result = await usersCollection.findOne({ email })
+            res.send({ role: result?.role })
         })
 
         // Ping
