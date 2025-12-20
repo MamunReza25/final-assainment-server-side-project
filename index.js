@@ -137,6 +137,67 @@ async function run() {
             res.send(result);
         });
 
+        // GET all requests for HR
+        app.get("/requests/hr/:email", async (req, res) => {
+            const hrEmail = req.params.email;
+
+            const result = await requestsCollection.find({
+                hrEmail: hrEmail
+            }).toArray();
+
+            res.send(result);
+        });
+
+        // request aprove hr
+        app.patch("/requests/approve/:id", async (req, res) => {
+            const requestId = req.params.id;
+
+            const request = await requestsCollection.findOne({
+                _id: new ObjectId(requestId)
+            });
+
+            if (!request) {
+                return res.send({ message: "Request not found" });
+            }
+
+            // reduce asset quantity
+            await allAssetCollection.updateOne(
+                { _id: new ObjectId(request.assetId) },
+                { $inc: { availableQuantity: -1 } }
+            );
+
+            // update request
+            const result = await requestsCollection.updateOne(
+                { _id: new ObjectId(requestId) },
+                {
+                    $set: {
+                        requestStatus: "approved",
+                        approvalDate: new Date(),
+                        processedBy: request.hrEmail
+                    }
+                }
+            );
+
+            res.send(result);
+        });
+        // hr reject putch
+        app.patch("/requests/reject/:id", async (req, res) => {
+            const id = req.params.id;
+
+            const result = await requestsCollection.updateOne(
+                { _id: new ObjectId(id) },
+                {
+                    $set: {
+                        requestStatus: "rejected",
+                        approvalDate: new Date(),
+                        processedBy: "HR"
+                    }
+                }
+            );
+
+            res.send(result);
+        });
+
         // get a user's role
         app.get('/user/role/:email', async (req, res) => {
             const email = req.params.email
