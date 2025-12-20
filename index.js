@@ -1,6 +1,7 @@
+
 const express = require('express')
 const cors = require("cors")
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion, ObjectId } = require('mongodb');
 require('dotenv').config()
 
 const app = express()
@@ -27,7 +28,7 @@ async function run() {
         const db = client.db("assetVerse");
         const allAssetCollection = db.collection("allAsset");
         const usersCollection = db.collection("users");
-        const requestAssetCollection = db.collection("requestAsset");
+        const requestsCollection = db.collection("requestAsset");
 
         //  Add Asset Route
         app.post('/addAsset', async (req, res) => {
@@ -40,33 +41,13 @@ async function run() {
                 res.status(500).send({ error: "Failed to add asset" });
             }
         });
-        //  RequesrRoute
-        app.post('/requestAsset', async (req, res) => {
-            try {
-                const newAdd = req.body;
-                const result = await requestAssetCollection.insertOne(newAdd);
-                res.send(result);
-            } catch (err) {
-                console.error(err);
-                res.status(500).send({ error: "Failed to add asset" });
-            }
-        });
-        //  Requesr get Route
-        app.get('/requestAsset', async (req, res) => {
-            try {
 
-                const result = await requestAssetCollection.find().toArray();
-                res.send(result);
-            } catch (err) {
-                console.error(err);
-                res.status(500).send({ error: "Failed to add asset" });
-            }
-        });
 
         //  all assets
         app.get('/assets', async (req, res) => {
             try {
-                const assets = await allAssetCollection.find().toArray();
+                const query = req.params.email
+                const assets = await allAssetCollection.find(query).toArray();
                 res.send(assets);
             } catch (err) {
                 console.error(err);
@@ -76,7 +57,7 @@ async function run() {
 
 
         // update api put method
-        app.put('/assets/:id', async (req, res) => {
+        app.put('/assete/update/:id', async (req, res) => {
 
             try {
                 const id = req.params.id;
@@ -96,18 +77,20 @@ async function run() {
         })
 
         // Delete api
-        app.delete('/assets/:id', async (req, res) => {
+        app.delete('/assets/dalete/:id', async (req, res) => {
+            const id = req.params.id;
+            const query = { _id: new ObjectId(id) }
             try {
-                const id = req.params.id;
-                const query = { _id: new ObjectId(id) };
-                const result = await allAssetCollection.deleteOne(query)
-                res.send(result)
+                const result = await allAssetCollection.deleteOne(query);
+                console.log("Delete result:", result);
+                res.send(result);
             } catch (err) {
-                console.error(err);
-                res.status(500).send({ error: "Failed to fetch assets" });
+                console.error("Delete error:", err);
+                res.status(500).send({ error: "Delete failed" });
             }
+        });
 
-        })
+
 
         // save or update useraccount api
         app.post('/users', async (req, res) => {
@@ -132,6 +115,27 @@ async function run() {
             const result = await usersCollection.insertOne(userData);
             res.send(result);
         })
+
+
+
+
+
+
+        // employeer
+
+        // CREATE REQUEST
+        app.post("/requests", async (req, res) => {
+            const request = {
+                ...req.body,
+                requestDate: new Date(),
+                approvalDate: null,
+                requestStatus: "pending",
+                processedBy: null,
+            };
+
+            const result = await requestsCollection.insertOne(request);
+            res.send(result);
+        });
 
         // get a user's role
         app.get('/user/role/:email', async (req, res) => {
