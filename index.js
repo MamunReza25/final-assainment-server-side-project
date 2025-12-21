@@ -67,24 +67,10 @@ async function run() {
         });
 
 
-        // Update asset
-        app.put('/assets/update/:id', async (req, res) => {
-            try {
-                const id = req.params.id;
-                const data = req.body;
-                const result = await allAssetCollection.updateOne(
-                    { _id: new ObjectId(id) },
-                    { $set: data }
-                );
-                res.send(result);
-            } catch (err) {
-                console.error(err);
-                res.status(500).send({ error: "Failed to update asset" });
-            }
-        });
 
         // Delete asset
-        app.delete('/assets/delete/:id', async (req, res) => {
+
+        app.delete('/assets/:id', async (req, res) => {
             try {
                 const id = req.params.id;
                 const result = await allAssetCollection.deleteOne({ _id: new ObjectId(id) });
@@ -94,6 +80,8 @@ async function run() {
                 res.status(500).send({ error: "Failed to delete asset" });
             }
         });
+
+
 
         // -------------------- USER ROUTES --------------------
 
@@ -273,6 +261,57 @@ async function run() {
             }
         });
 
+        app.get("/profile/:email", async (req, res) => {
+            try {
+                const email = decodeURIComponent(req.params.email); // @ & . safe handling
+                const user = await usersCollection.findOne({ email });
+
+                if (!user) return res.status(404).send({ error: "User not found" });
+
+                // Current active company affiliations
+                const affiliations = await employeeAffiliationsCollection.find({
+                    employeeEmail: email,
+                    status: "active"
+                }).toArray();
+
+                // Send combined data
+                res.send({
+                    _id: user._id,
+                    name: user.name,
+                    email: user.email,
+                    image: user.image || "https://via.placeholder.com/150",
+                    role: user.role,
+                    affiliations: affiliations.map(a => ({
+                        companyName: a.companyName || "N/A",
+                        hrEmail: a.hrEmail,
+                        affiliationDate: a.affiliationDate
+                    }))
+                });
+            } catch (err) {
+                console.error(err);
+                res.status(500).send({ error: "Failed to fetch profile" });
+            }
+        });
+        app.put("/profile/:email", async (req, res) => {
+            try {
+                const email = decodeURIComponent(req.params.email);
+                const { name, image } = req.body;
+
+                const updateDoc = {};
+                if (name) updateDoc.name = name;
+                if (image) updateDoc.image = image;
+
+                const result = await usersCollection.updateOne(
+                    { email },
+                    { $set: updateDoc }
+                );
+
+                res.send({ message: "Profile updated successfully", result });
+            } catch (err) {
+                console.error(err);
+                res.status(500).send({ error: "Failed to update profile" });
+            }
+        });
 
 
 
